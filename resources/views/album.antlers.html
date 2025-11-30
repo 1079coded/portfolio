@@ -1,0 +1,192 @@
+<!-- Album Page -->
+<div class="album-page">
+    <div class="album-header">
+        <h1 class="album-title" id="album-title">{{ title | upper }}</h1>
+        {{ if content }}
+            <div class="album-description">
+                {{ content | markdown }}
+            </div>
+        {{ /if }}
+    </div>
+
+    <div class="album-gallery">
+        {{ if images }}
+            {{ images }}
+                <div class="gallery-image">
+                    <img src="{{ url }}" alt="{{ alt ?? title }}" loading="lazy" />
+                </div>
+            {{ /images }}
+        {{ /if }}
+    </div>
+
+    <!-- Back to Portfolio Link -->
+    <div class="album-navigation">
+        <a href="/" class="back-link">← BACK TO PORTFOLIO</a>
+    </div>
+
+    <!-- Hidden navigation data for proximity detection -->
+    <script id="album-nav-data" type="application/json">
+    {
+        {{ collection:albums }}
+            {{ if previous }}
+                "previousUrl": "{{ previous:url }}",
+                "previousTitle": "{{ previous:title | upper }}",
+            {{ /if }}
+            {{ if next }}
+                "nextUrl": "{{ next:url }}",
+                "nextTitle": "{{ next:title | upper }}",
+            {{ /if }}
+        {{ /collection:albums }}
+        "currentTitle": "{{ title | upper }}"
+    }
+    </script>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Album page loaded - setting up proximity navigation with existing header/footer');
+    
+    // Initialize any album-specific animations or interactions here
+    const galleryImages = document.querySelectorAll('.gallery-image img');
+    
+    // Simple fade-in animation for images as they load
+    galleryImages.forEach((img, index) => {
+        img.style.opacity = '0';
+        img.style.transform = 'translateY(20px)';
+        
+        img.addEventListener('load', function() {
+            setTimeout(() => {
+                if (typeof gsap !== 'undefined') {
+                    gsap.to(img, {
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.8,
+                        ease: "power2.out"
+                    });
+                } else {
+                    img.style.opacity = '1';
+                    img.style.transform = 'translateY(0)';
+                }
+            }, index * 100); // Stagger the animations
+        });
+        
+        // Trigger load event if image is already cached
+        if (img.complete) {
+            img.dispatchEvent(new Event('load'));
+        }
+    });
+
+    // Get navigation data from the JSON script
+    const navDataScript = document.getElementById('album-nav-data');
+    let navData = {};
+    if (navDataScript) {
+        try {
+            navData = JSON.parse(navDataScript.textContent);
+            console.log('Navigation data loaded:', navData);
+        } catch (e) {
+            console.error('Error parsing navigation data:', e);
+        }
+    }
+
+    // Use existing header and footer elements from layout
+    const headerTitle = document.querySelector('.header-center'); // This shows the page title
+    const footerCenter = document.querySelector('.footer-center'); // This shows ©2025
+    
+    console.log('Layout elements found:', {
+        headerTitle: !!headerTitle,
+        footerCenter: !!footerCenter
+    });
+    
+    let headerScrambler = null;
+    let footerScrambler = null;
+    let isHeaderActive = false;
+    let isFooterActive = false;
+    
+    // Initialize scramblers if useProgressiveScramble is available
+    if (typeof useProgressiveScramble === 'function') {
+        console.log('useProgressiveScramble function available');
+        
+        if (headerTitle && navData.currentTitle) {
+            headerScrambler = useProgressiveScramble(headerTitle, navData.currentTitle);
+            console.log('Header scrambler initialized with title:', navData.currentTitle);
+        }
+        
+        if (footerCenter) {
+            footerScrambler = useProgressiveScramble(footerCenter, '©2025');
+            console.log('Footer scrambler initialized');
+        }
+    } else {
+        console.log('useProgressiveScramble function not available');
+    }
+    
+    // Mouse proximity detection
+    function handleMouseMove(e) {
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+        const proximityThreshold = 150; // pixels
+        
+        // Check proximity to header (for previous album)
+        if (headerTitle && headerScrambler && navData.previousUrl) {
+            const headerRect = headerTitle.getBoundingClientRect();
+            const headerCenterX = headerRect.left + headerRect.width / 2;
+            const headerCenterY = headerRect.top + headerRect.height / 2;
+            const headerDistance = Math.sqrt(Math.pow(mouseX - headerCenterX, 2) + Math.pow(mouseY - headerCenterY, 2));
+            
+            if (headerDistance < proximityThreshold && !isHeaderActive) {
+                isHeaderActive = true;
+                console.log('Scrambling header to PREVIOUS');
+                headerScrambler.scrambleTo('PREVIOUS', true, 0.02);
+                headerTitle.style.cursor = 'pointer';
+            } else if (headerDistance >= proximityThreshold && isHeaderActive) {
+                isHeaderActive = false;
+                console.log('Scrambling header back to:', navData.currentTitle);
+                headerScrambler.scrambleTo(navData.currentTitle, true, 0.02);
+                headerTitle.style.cursor = 'default';
+            }
+        }
+        
+        // Check proximity to footer (for next album)
+        if (footerCenter && footerScrambler && navData.nextUrl) {
+            const footerRect = footerCenter.getBoundingClientRect();
+            const footerCenterX = footerRect.left + footerRect.width / 2;
+            const footerCenterY = footerRect.top + footerRect.height / 2;
+            const footerDistance = Math.sqrt(Math.pow(mouseX - footerCenterX, 2) + Math.pow(mouseY - footerCenterY, 2));
+            
+            if (footerDistance < proximityThreshold && !isFooterActive) {
+                isFooterActive = true;
+                console.log('Scrambling footer to NEXT');
+                footerScrambler.scrambleTo('NEXT', true, 0.02);
+                footerCenter.style.cursor = 'pointer';
+            } else if (footerDistance >= proximityThreshold && isFooterActive) {
+                isFooterActive = false;
+                console.log('Scrambling footer back to ©2025');
+                footerScrambler.scrambleTo('©2025', true, 0.02);
+                footerCenter.style.cursor = 'default';
+            }
+        }
+    }
+    
+    // Add mouse move listener
+    document.addEventListener('mousemove', handleMouseMove);
+    console.log('Mouse move listener added');
+    
+    // Click handlers for navigation
+    if (headerTitle && navData.previousUrl) {
+        headerTitle.addEventListener('click', function(e) {
+            if (isHeaderActive) {
+                console.log('Navigating to previous album:', navData.previousUrl);
+                window.location.href = navData.previousUrl;
+            }
+        });
+    }
+    
+    if (footerCenter && navData.nextUrl) {
+        footerCenter.addEventListener('click', function(e) {
+            if (isFooterActive) {
+                console.log('Navigating to next album:', navData.nextUrl);
+                window.location.href = navData.nextUrl;
+            }
+        });
+    }
+});
+</script>

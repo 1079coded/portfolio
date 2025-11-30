@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Test</title>
+    <style>
+        img {
+            max-width: 300px;
+            border: 1px solid #ccc;
+            margin: 10px;
+        }
+        .test-path {
+            background: #f5f5f5;
+            padding: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            border-left: 3px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Image Path Testing</h1>
+    
+    <div class="test-path">
+        <h3>Path: /storage/blm/_dsc4547.jpg</h3>
+        <img src="/storage/blm/_dsc4547.jpg" alt="Test 1">
+    </div>
+    
+    <div class="test-path">
+        <h3>Path: /storage/app/public/blm/_dsc4547.jpg</h3>
+        <img src="/storage/app/public/blm/_dsc4547.jpg" alt="Test 2">
+    </div>
+    
+    <div class="test-path">
+        <h3>Path: /assets/blm/_dsc4547.jpg</h3>
+        <img src="/assets/blm/_dsc4547.jpg" alt="Test 3">
+    </div>
+    
+    <div class="test-path">
+        <h3>Path: /assets/photos/blm/_dsc4547.jpg</h3>
+        <img src="/assets/photos/blm/_dsc4547.jpg" alt="Test 4">
+    </div>
+
+    <div class="test-path">
+        <h3>Path: /storage/_dsc4547.jpg</h3>
+        <img src="/storage/_dsc4547.jpg" alt="Test 5">
+    </div>
+
+    <div class="test-path">
+        <h3>Path: /storage/app/private/blm/_dsc4547.jpg</h3>
+        <img src="/storage/app/private/blm/_dsc4547.jpg" alt="Test 6">
+    </div>
+
+    <div class="test-path">
+        <h3>Path: /blm/_dsc4547.jpg (direct symlink)</h3>
+        <img src="/blm/_dsc4547.jpg" alt="Test 7">
+    </div>
+</body>
+</html>

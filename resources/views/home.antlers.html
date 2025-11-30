@@ -1,0 +1,311 @@
+
+<!-- Video Background (Antlers variable) -->
+<div class="video-bg-container">
+  <video id="bg-video" class="video-fade" autoplay loop muted playsinline style="opacity:0;">
+    <source src="{{ video_background }}" type="video/mp4">
+  </video>
+</div>
+<style>
+  /* Home Transition Section Styles */
+  .home-transition {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 0;
+    background: #0074D9; /* Bright blue, adjust as needed */
+    z-index: 9999;
+    pointer-events: none;
+    transition: none;
+  }
+  .video-fade {
+    transition: opacity 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .video-bg-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .video-bg-container video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 100vw;
+    min-height: 100vh;
+    width: auto;
+    height: auto;
+    transform: translate(-50%, -50%);
+    object-fit: cover;
+    z-index: -1;
+    pointer-events: none;
+  }
+</style>
+
+
+<!-- Preloader -->
+<div id="preloader">
+  <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+    <span id="text-display" class="scrambled-text">_ _ _</span>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div id="main-content">
+  {{ content | widont }}
+</div>
+
+<script>
+  // Preloader Script
+  document.addEventListener('DOMContentLoaded', function() {
+    const finalText = "WORKS OF LATE";
+    let counter = 0;
+    let phase = "count";
+    let scrambledText = "_ _ _";
+    let progressDone = false;
+    let isFinal = false;
+
+    // const progressRef = document.getElementById("progress-fill");
+    const textRef = document.getElementById("text-display");
+    const preloaderRef = document.getElementById("preloader");
+    const mainContentRef = document.getElementById("main-content");
+
+    // Function to generate scrambled text for the reveal phase
+    function getScrambleText(text, step) {
+      let result = "";
+      let currentStep = 0;
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === " ") {
+          result += " ";
+          continue;
+        }
+        if (currentStep < step) {
+          result += text[i];
+          currentStep++;
+        } else {
+          result += "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
+        }
+      }
+      return result;
+    }
+
+    // Function to update scrambled text during the counter phase
+    function updateScrambledText() {
+      if (phase === "count") {
+        let text = "";
+        if (counter < 10) text = `_ _ ${counter}`;
+        else if (counter < 100) text = `_ ${Math.floor(counter / 10)} ${counter % 10}`;
+        else text = `${Math.floor(counter / 100)} ${Math.floor((counter % 100) / 10)} ${counter % 10}`;
+        scrambledText = text;
+        textRef.textContent = text;
+      }
+    }
+
+    // Initial counter animation
+    if (phase === "count") {
+      const bgVideo = document.getElementById("bg-video");
+      gsap.to({ val: 0 }, {
+        val: 100,
+        duration: 2, // Adjust this value to change the speed of the counter and progress bar animation (e.g., 1 for faster, 3 for slower)
+        // delay: 0, // Uncomment and set a value (in seconds) to add a delay before the counter animation starts
+        ease: "power1.inOut",
+        onUpdate: function () {
+          counter = Math.round(this.targets()[0].val);
+          // progressRef.style.width = `${counter}%`;
+          updateScrambledText();
+          // Fade in video when counter is halfway (>=50)
+          if (bgVideo && counter === 50 && bgVideo.style.opacity !== "1") {
+            gsap.to(bgVideo, { opacity: 1, duration: 2, ease: "power2.inOut" });
+          }
+        },
+        onComplete: () => {
+          progressDone = true;
+          setTimeout(() => {
+            phase = "reveal";
+            startRevealPhase();
+          }, 800); // Adjust this value (in milliseconds) to change the delay before transitioning to the reveal phase
+        },
+      });
+    }
+
+    // Function to handle the reveal phase with scrambled text
+    function startRevealPhase() {
+      let step = 0;
+      const maxStep = finalText.replace(/ /g, "").length;
+      
+      function scrambleStep() {
+        scrambledText = getScrambleText(finalText, step);
+        textRef.textContent = scrambledText;
+        step++;
+        if (step > maxStep) {
+          scrambledText = finalText;
+          textRef.textContent = finalText;
+          setTimeout(finalStateHandler, 800); // Adjust this value (in milliseconds) to change the delay before the final state animation
+        } else {
+          gsap.delayedCall(0.05, scrambleStep); // Use GSAP for smoother timing
+        }
+      }
+      scrambleStep();
+      function finalStateHandler() {
+        isFinal = true;
+        updateFinalState();
+      }
+    }
+
+    // Function to handle final state animations
+    function updateFinalState() {
+      if (isFinal) {
+        textRef.classList.add("final-text");
+        gsap.fromTo(
+          textRef,
+          { opacity: 0 },
+          {
+            opacity: 1,
+            duration: 0.5,
+            ease: "power1.inOut",
+            onComplete: () => {
+              // Hide preloader and show main content
+              setTimeout(() => {
+                preloaderRef.style.display = 'none';
+                mainContentRef.classList.add('visible');
+                // Animate in stack-container from bottom
+                const stackContainer = document.querySelector('.stack-container');
+                if (stackContainer) {
+                  gsap.to(stackContainer, {
+                    opacity: 1,
+                    y: 0,
+                    duration: 4,
+                    ease: 'power2.out'
+                  });
+                }
+                // Progress bar removed
+              }, 1000);
+            }
+          }
+        );
+      }
+    }
+  });
+</script>
+
+<style>
+  .stack-container {
+    opacity: 0;
+    transform: translateY(100px);
+    transition: none;
+  }
+</style>
+
+<div class="stack-container">
+    {{ collection:albums }}
+        <a href="{{ url }}" class="album-link">
+            <div class="cover_image" data-album-title="{{ title }}">
+                {{ if cover_image }}
+                    <img src="{{ cover_image }}" alt="{{ title }} cover" />
+                {{ elseif images }}
+                    {{ images limit="1" }}
+                        <img src="{{ value }}" alt="{{ title }} cover" />
+                    {{ /images }}
+                {{ else }}
+                    <div class="album-placeholder">
+                        <span>{{ title | upper }}</span>
+                    </div>
+                {{ /if }}
+            </div>
+        </a>
+    {{ /collection:albums }}
+</div>
+<!-- Home Transition Section (should be outside stack-container and main-content) -->
+<div class="home-transition"></div>
+
+<style>
+  /* Home Transition Section Styles */
+  .home-transition {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 0;
+    background: blue; /* Bright blue, adjust as needed */
+    z-index: 9999;
+    pointer-events: none;
+    transition: none;
+  }
+</style>
+
+<script>
+  // Home Transition Animation
+  function playHomeTransition(callback) {
+    const transitionEl = document.querySelector('.home-transition');
+    if (!transitionEl) {
+      if (typeof callback === 'function') callback();
+      return;
+    }
+    // Fill from bottom to top
+    gsap.to(transitionEl, {
+      height: '100vh',
+      duration: 0.8,
+      ease: 'power2.in',
+      onComplete: () => {
+        // Empty from bottom to top
+        gsap.to(transitionEl, {
+          top: 0,
+          bottom: 'auto',
+          height: 0,
+          duration: 0.8,
+          ease: 'power2.out',
+          onComplete: () => {
+            // Reset for next use
+            transitionEl.style.bottom = '';
+            transitionEl.style.top = '0';
+            if (typeof callback === 'function') callback();
+          }
+        });
+      }
+    });
+  }
+
+  // Automatically trigger on navigation (internal links)
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('a[href]').forEach(function(link) {
+      // Only intercept internal links
+      if (link.hostname === window.location.hostname && !link.hasAttribute('target')) {
+        // If this is the about-link, skip here and handle below
+        if (link.id === 'about-link') return;
+        link.addEventListener('click', function(e) {
+          // Ignore modifier keys (cmd/ctrl/alt/shift)
+          if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+          e.preventDefault();
+          playHomeTransition(function() {
+            window.location.href = link.href;
+          });
+        });
+      }
+    });
+
+    // Intercept #about-link click and use transition (only once)
+    var aboutLink = document.getElementById('about-link');
+    if (aboutLink) {
+      // Remove any existing listeners first
+      aboutLink.removeEventListener('click', arguments.callee);
+      aboutLink.addEventListener('click', function(e) {
+        // Ignore modifier keys
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        playHomeTransition(function() {
+          window.location.href = '/about';
+        });
+      });
+    }
+    // Remove browser navigation trigger to prevent loops
+    // window.addEventListener('beforeunload', function(e) {
+    //   playHomeTransition();
+    // });
+  });
+</script>
+

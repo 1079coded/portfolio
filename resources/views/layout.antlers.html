@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="{{ site:short_locale }}">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ title ?? site:name }}</title>
+        <!-- Disable caching for development -->
+        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+        <meta http-equiv="Pragma" content="no-cache">
+        <meta http-equiv="Expires" content="0">
+        <link rel="stylesheet" href="/css/site.css?v={{ 'now' | format('U') }}">
+        <!-- GSAP Library -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.4/gsap.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.4/ScrollTrigger.min.js"></script>
+    </head>
+    <body class="page-{{ segment_1 ?? 'home' }}">
+        <header class="header">
+            {{ if segment_1 }}
+                <a href="/" class="header-left header-home-link">DANIEL ALFONZO THOMAS</a>
+            {{ else }}
+                <div class="header-left">DANIEL ALFONZO THOMAS</div>
+            {{ /if }}
+            <nav class="header-center" id="nav-links">{{ title ?? site:name }}</nav>
+            <div class="header-right"><div id="clock"></div></div>
+        </header>
+
+        <!-- Scroll Indicator -->
+        <div class="scroll-indicator">
+            <div class="scroll-scrubber"></div>
+        </div>
+
+        <main>
+            {{ template_content }}
+        </main>
+
+        <footer class="footer">
+            <div class="footer-left" id="social-link">S</div>
+            <div class="footer-center">©2025</div>
+            <div class="footer-right" id="about-link">A</div>
+        </footer>
+
+        <script src="/js/scramble.js?v={{ 'now' | format('U') }}"></script>
+        <script src="/js/site.js?v={{ 'now' | format('U') }}"></script>
+    </body>
+</html>

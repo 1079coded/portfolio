@@ -1,0 +1,61 @@
+title: album
+tabs:
+  main:
+    display: Main
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              required: true
+              validate:
+                - required
+          -
+            handle: content
+            field:
+              type: markdown
+              display: Content
+              localizable: true
+          -
+            handle: author
+            field:
+              type: users
+              display: Author
+              default: current
+              localizable: true
+              max_items: 1
+          -
+            handle: template
+            field:
+              type: template
+              display: Template
+              localizable: true
+          -
+            handle: cover_image
+            field:
+              max_files: 1
+              container: photos
+              type: assets
+              display: cover_image
+              instructions: 'This is the cover image for an album.'
+          -
+            handle: images
+            field:
+              min_files: 1
+              container: photos
+              type: assets
+              display: images
+              instructions: 'Image of photos by Daniel Alfonzo Thomas'
+  sidebar:
+    display: Sidebar
+    sections:
+      -
+        fields:
+          -
+            handle: slug
+            field:
+              type: slug
+              localizable: true
+              validate: 'max:200'

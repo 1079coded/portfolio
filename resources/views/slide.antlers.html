@@ -1,0 +1,507 @@
+<!-- Slide Template -->
+<style>
+    body {
+        margin: 0;
+        overflow-y: hidden; /* Prevent vertical scrolling of the page */
+    }
+
+    .port-header {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 2;
+        color: #fff;
+        text-align: center;
+    }
+
+    .port-header h1 {
+        font-family: "Tenor Sans", sans-serif;
+        font-size: 5rem;
+        font-weight: 400;
+        letter-spacing: 0.1em;
+        margin: 0;
+        text-transform: uppercase;
+    }
+
+    .slider {
+        width: 100%;
+        height: 80vh;
+        overflow:visible;
+    }
+
+    .slider-wrapper {
+        position: absolute;
+        top: 20%;
+        /* Width will be set dynamically by JavaScript */
+        padding: 0 640px;
+        height: 60%;
+        display: flex;
+        align-items: center;
+        gap: 150px; /* Increased from 100px to 150px for more spacing between slides */
+        z-index: 10000;
+    }
+
+    .slide {
+        width: 400px;
+        height: 400px; /* Reduced from 500px to 400px to center images more */
+        background: none;
+        
+    }
+
+    .slide img {
+        width: 100%;
+        height: 100%;
+        object-fit:contain;
+        opacity: 0;
+        transition: opacity 2.5s ease-in-out;
+    }
+
+    .slide img.loaded {
+        opacity: 1;
+    }
+
+    /* Move first album image 50px to the left */
+    .slide:first-child {
+        margin-left: -70px;
+    }
+
+    /* Back navigation */
+    .back-navigation {
+        position: fixed;
+        bottom: 30px;
+        left: -50%;
+        z-index: 100;
+    }
+
+    .back-link {
+        display: inline-block;
+        text-decoration: none;
+        color: #fff;
+        font-weight: 400;
+        letter-spacing: 0.1em;
+        padding: 0.8rem 1.5rem;
+        background: rgba(0, 0, 0, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+        background: rgba(0, 0, 0, 0.9);
+        border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Proximity Navigation Styling */
+    .header-center.proximity-active,
+    .footer-center.proximity-active {
+        color: #2400FF !important;
+        transition: color 0.3s ease;
+    }
+
+    /* Album-specific scroll indicator positioning */
+    .album-scroll-indicator {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 4px;
+        background: #000814;
+        z-index: 100;
+    }
+
+    .album-scroll-scrubber {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 50px;
+        height: 4px;
+        background: #0800FF;
+        z-index: 101;
+    }
+
+    .scroll-indicator{
+        visibility: hidden;
+    }
+
+    .scroll-scrubber{
+
+        visibility: hidden;
+    }
+</style>
+
+<!-- Back to Portfolio Link -->
+<div class="back-navigation">
+    <a href="/" class="back-link">← BACK</a>
+</div>
+
+<!-- Scroll Indicator for Album Pages -->
+<div class="album-scroll-indicator">
+    <div class="album-scroll-scrubber"></div>
+</div>
+
+<!-- Hidden navigation data for proximity detection -->
+<script id="album-nav-data" type="application/json">
+{
+    "currentSlug": "{{ slug }}",
+    "currentTitle": "{{ title | upper }}",
+    "allAlbums": [
+        {{ collection:albums sort="title:asc" }}
+        {
+            "slug": "{{ slug }}",
+            "title": "{{ title | upper }}",
+            "url": "{{ url }}"
+        }{{ unless last }},{{ /unless }}
+        {{ /collection:albums }}
+    ]
+}
+</script>
+
+<div class="port-header">
+    <h1>{{ title }}</h1>    
+</div>
+
+<div class="slider">
+    <div class="slider-wrapper">
+        {{ if images }}
+            {{ images }}
+                <div class="slide">
+                    <img data-speed="0.8" src="{{ url }}" alt="{{ alt ?? title }}" loading="lazy" />
+                </div>
+            {{ /images }}
+        {{ else }}
+            <!-- Fallback if no images -->
+            <div class="slide">
+                <div style="width: 100%; height: 100%; background: #333; display: flex; align-items: center; justify-content: center; color: #fff;">
+                    No images available
+                </div>
+            </div>
+        {{ /if }}
+    </div>  
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Scroll speed control: Adjust this value to change how quickly the slider responds to scroll input
+    // Higher values (e.g., 0.4) make scrolling faster and more immediate; lower values (e.g., 0.2) make it smoother but slower
+    let target = 0;
+    let current = 0;
+    let ease = 0.3;
+
+    const slider = document.querySelector(".slider");
+    const sliderWrapper = document.querySelector(".slider-wrapper");
+    const slides = document.querySelectorAll(".slide");
+
+    // Calculate dynamic width based on number of slides
+    const slideWidth = 400; // Width of each slide
+    const gapWidth = 150; // Gap between slides
+    const padding = 640 * 2; // Total left + right padding
+    const totalSlidesWidth = (slides.length * slideWidth) + ((slides.length - 1) * gapWidth);
+    const dynamicWidth = Math.max(totalSlidesWidth + padding, window.innerWidth + 200); // Ensure minimum width
+    
+    // Set the dynamic width
+    sliderWrapper.style.width = dynamicWidth + 'px';
+
+    const slideStates = Array.from(slides).map(() => ({ currentScale: 1 }));
+
+    let maxScroll = sliderWrapper.offsetWidth - window.innerWidth;
+
+    function lerp(start, end, factor) {
+        return start + (end - start) * factor;
+    }
+
+    function updateScaleAndPosition() {
+        slides.forEach((slide, index) => {
+            const rect = slide.getBoundingClientRect();
+            const centerPosition = (rect.left + rect.right) / 2;
+            const distanceFromCenter = Math.abs(centerPosition - window.innerWidth / 2);
+            
+            // Spacing control: Adjust maxScale and minScale to change the size difference between slides
+            // Higher maxScale (e.g., 2.0) makes centered slides larger; lower minScale (e.g., 0.3) makes off-center slides smaller
+            // Adjust the multiplier (2.5) in the Math.exp() to control how quickly scale drops off (higher = sharper drop, less overlap)
+            const maxScale = 1.75;
+            const minScale = 0.5;
+            const normalizedDistance = Math.min(distanceFromCenter / (window.innerWidth / 2), 1);
+            const scale = minScale + (maxScale - minScale) * Math.exp(-normalizedDistance * normalizedDistance * 2.5);
+
+            // Scale transition speed: Adjust this lerp factor to control how quickly slides change size
+            // Higher values (e.g., 0.15) make scale changes faster; lower values (e.g., 0.05) make them smoother
+            slideStates[index].currentScale = lerp(slideStates[index].currentScale, scale, 0.1);
+            
+            if (typeof gsap !== 'undefined') {
+                gsap.set(slide, { scale: slideStates[index].currentScale, x: 0 }); // x: 0 ensures no lateral movement, preventing overlap
+            }
+        });
+    }
+
+    function update() {
+        current = lerp(current, target, ease);
+        
+        if (typeof gsap !== 'undefined') {
+            gsap.set(".slider-wrapper", {
+                x: -current,
+            });
+        }
+        
+        updateScaleAndPosition();
+        updateScrollIndicator();
+        
+        requestAnimationFrame(update);
+    }
+
+    function updateScrollIndicator() {
+        // Calculate scroll progress (0 to 1)
+        const progress = maxScroll > 0 ? current / maxScroll : 0;
+        
+        // Update scroll indicator position
+        const indicator = document.querySelector('.album-scroll-indicator');
+        const scrubber = document.querySelector('.album-scroll-scrubber');
+        
+        if (indicator && scrubber) {
+            // For horizontal bar: use width instead of height
+            const indicatorWidth = indicator.offsetWidth;
+            const scrubberWidth = scrubber.offsetWidth;
+            const maxScrubberPosition = indicatorWidth - scrubberWidth;
+            const scrubberPosition = progress * maxScrubberPosition;
+            
+            // Use direct style manipulation to ensure it works
+            scrubber.style.transform = `translateX(${scrubberPosition}px)`;
+        }
+    }
+
+    window.addEventListener("resize", () => {
+        // Recalculate dynamic width on resize
+        const totalSlidesWidth = (slides.length * slideWidth) + ((slides.length - 1) * gapWidth);
+        const newDynamicWidth = Math.max(totalSlidesWidth + padding, window.innerWidth + 200);
+        sliderWrapper.style.width = newDynamicWidth + 'px';
+        
+        maxScroll = sliderWrapper.offsetWidth - window.innerWidth;
+    });
+
+    // Scroll speed control: Adjust this to limit scroll event frequency (~60fps)
+    // Lower values (e.g., 10) allow faster updates but may cause performance issues; higher values (e.g., 20) reduce jerkiness
+    let lastScrollTime = 0;
+    const scrollCooldown = 16;
+
+    // Prevent default vertical scrolling and handle horizontal slider movement
+    window.addEventListener("wheel", (e) => {
+        e.preventDefault(); // Block all default scroll behavior (vertical and horizontal navigation)
+
+        const now = performance.now();
+        if (now - lastScrollTime < scrollCooldown) return;
+        lastScrollTime = now;
+
+        // Scroll speed control: Adjust this multiplier to change how far the slider moves per scroll
+        // Higher values (e.g., 1.0) make scrolling faster; lower values (e.g., 0.5) make it slower
+        target += e.deltaY * 0.8;
+        target = Math.max(0, target);
+        target = Math.min(maxScroll, target);
+    }, { passive: false });
+
+    if (typeof gsap !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+    }
+    
+    // Image fade-in on load
+    const images = document.querySelectorAll('.slide img');
+    images.forEach((img, index) => {
+        if (img.complete) {
+            // Image already loaded
+            setTimeout(() => img.classList.add('loaded'), index * 100);
+        } else {
+            // Image still loading
+            img.addEventListener('load', () => {
+                setTimeout(() => img.classList.add('loaded'), index * 100);
+            });
+        }
+    });
+
+    update();
+
+    // Proximity Navigation for Album Navigation
+    setupProximityNavigation();
+});
+
+function setupProximityNavigation() {
+    console.log('Setting up proximity navigation for slide template');
+    
+    // Get navigation data from the JSON script
+    const navDataScript = document.getElementById('album-nav-data');
+    let rawData = {};
+    if (navDataScript) {
+        try {
+            rawData = JSON.parse(navDataScript.textContent);
+            console.log('Raw navigation data loaded:', rawData);
+        } catch (e) {
+            console.error('Error parsing navigation data:', e);
+            return;
+        }
+    }
+
+    // Calculate previous and next albums from the array
+    const currentIndex = rawData.allAlbums.findIndex(album => album.slug === rawData.currentSlug);
+    const navData = {
+        currentTitle: rawData.currentTitle,
+        previousUrl: currentIndex > 0 ? rawData.allAlbums[currentIndex - 1].url : null,
+        previousTitle: currentIndex > 0 ? rawData.allAlbums[currentIndex - 1].title : null,
+        nextUrl: currentIndex < rawData.allAlbums.length - 1 ? rawData.allAlbums[currentIndex + 1].url : null,
+        nextTitle: currentIndex < rawData.allAlbums.length - 1 ? rawData.allAlbums[currentIndex + 1].title : null
+    };
+
+    console.log('Calculated navigation data:', navData);
+    console.log('Current album index:', currentIndex, 'of', rawData.allAlbums.length);
+
+    // Use existing header and footer elements from layout
+    const headerTitle = document.querySelector('.header-center'); // This shows the page title
+    const footerCenter = document.querySelector('.footer-center'); // This shows ©2025
+    
+    console.log('Layout elements found:', {
+        headerTitle: !!headerTitle,
+        footerCenter: !!footerCenter,
+        hasPrevious: !!navData.previousUrl,
+        hasNext: !!navData.nextUrl
+    });
+    
+    let headerScrambler = null;
+    let footerScrambler = null;
+    let isHeaderActive = false;
+    let isFooterActive = false;
+    let proximityEnabled = false; // Start with proximity disabled during intro
+    
+    // Initialize scramblers if useProgressiveScramble is available
+    if (typeof useProgressiveScramble === 'function') {
+        console.log('useProgressiveScramble function available');
+        
+        if (headerTitle && navData.currentTitle) {
+            headerScrambler = useProgressiveScramble(headerTitle, navData.currentTitle);
+            console.log('Header scrambler initialized with title:', navData.currentTitle);
+        }
+        
+        if (footerCenter) {
+            footerScrambler = useProgressiveScramble(footerCenter, '©2025');
+            console.log('Footer scrambler initialized');
+        }
+    } else {
+        console.log('useProgressiveScramble function not available');
+        return;
+    }
+    
+    // Intro animation: Show navigation hints for 2 seconds
+    function showNavigationIntro() {
+        console.log('Starting navigation intro animation');
+        
+        // Show PREVIOUS in blue if available
+        if (headerScrambler && navData.previousUrl) {
+            headerTitle.classList.add('proximity-active');
+            headerScrambler.scrambleTo('PREVIOUS', true, 0.02);
+        }
+        
+        // Show NEXT in blue if available
+        if (footerScrambler && navData.nextUrl) {
+            footerCenter.classList.add('proximity-active');
+            footerScrambler.scrambleTo('NEXT', true, 0.02);
+        }
+        
+        // After 2 seconds, scramble back to default and enable proximity
+        setTimeout(() => {
+            console.log('Navigation intro complete, enabling proximity detection');
+            
+            // Scramble back to default text
+            if (headerScrambler && navData.previousUrl) {
+                headerTitle.classList.remove('proximity-active');
+                headerScrambler.scrambleTo(navData.currentTitle, true, 0.02);
+            }
+            
+            if (footerScrambler && navData.nextUrl) {
+                footerCenter.classList.remove('proximity-active');
+                footerScrambler.scrambleTo('©2025', true, 0.02);
+            }
+            
+            // Enable proximity navigation after scramble completes
+            setTimeout(() => {
+                proximityEnabled = true;
+                console.log('Proximity navigation enabled');
+            }, 500); // Small delay to let scramble animation finish
+            
+        }, 2000); // Show for 2 seconds
+    }
+    
+    // Start the intro animation
+    showNavigationIntro();
+    
+    // Mouse proximity detection
+    function handleMouseMove(e) {
+        if (!proximityEnabled) return; // Skip if intro is still running
+        
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+        const proximityThreshold = 150; // pixels
+        
+        // Check proximity to header (for previous album)
+        if (headerTitle && headerScrambler && navData.previousUrl) {
+            const headerRect = headerTitle.getBoundingClientRect();
+            const headerCenterX = headerRect.left + headerRect.width / 2;
+            const headerCenterY = headerRect.top + headerRect.height / 2;
+            const headerDistance = Math.sqrt(Math.pow(mouseX - headerCenterX, 2) + Math.pow(mouseY - headerCenterY, 2));
+            
+            if (headerDistance < proximityThreshold && !isHeaderActive) {
+                isHeaderActive = true;
+                console.log('Scrambling header to PREVIOUS');
+                headerScrambler.scrambleTo('PREVIOUS', true, 0.02);
+                headerTitle.style.cursor = 'pointer';
+                headerTitle.classList.add('proximity-active');
+            } else if (headerDistance >= proximityThreshold && isHeaderActive) {
+                isHeaderActive = false;
+                console.log('Scrambling header back to:', navData.currentTitle);
+                headerScrambler.scrambleTo(navData.currentTitle, true, 0.02);
+                headerTitle.style.cursor = 'default';
+                headerTitle.classList.remove('proximity-active');
+            }
+        }
+        
+        // Check proximity to footer (for next album)
+        if (footerCenter && footerScrambler && navData.nextUrl) {
+            const footerRect = footerCenter.getBoundingClientRect();
+            const footerCenterX = footerRect.left + footerRect.width / 2;
+            const footerCenterY = footerRect.top + footerRect.height / 2;
+            const footerDistance = Math.sqrt(Math.pow(mouseX - footerCenterX, 2) + Math.pow(mouseY - footerCenterY, 2));
+            
+            if (footerDistance < proximityThreshold && !isFooterActive) {
+                isFooterActive = true;
+                console.log('Scrambling footer to NEXT');
+                footerScrambler.scrambleTo('NEXT', true, 0.02);
+                footerCenter.style.cursor = 'pointer';
+                footerCenter.classList.add('proximity-active');
+            } else if (footerDistance >= proximityThreshold && isFooterActive) {
+                isFooterActive = false;
+                console.log('Scrambling footer back to ©2025');
+                footerScrambler.scrambleTo('©2025', true, 0.02);
+                footerCenter.style.cursor = 'default';
+                footerCenter.classList.remove('proximity-active');
+            }
+        }
+    }
+    
+    // Add mouse move listener
+    document.addEventListener('mousemove', handleMouseMove);
+    console.log('Mouse move listener added for proximity navigation');
+    
+    // Click handlers for navigation
+    if (headerTitle && navData.previousUrl) {
+        headerTitle.addEventListener('click', function(e) {
+            if (isHeaderActive) {
+                console.log('Navigating to previous album:', navData.previousUrl);
+                window.location.href = navData.previousUrl;
+            }
+        });
+    }
+    
+    if (footerCenter && navData.nextUrl) {
+        footerCenter.addEventListener('click', function(e) {
+            if (isFooterActive) {
+                console.log('Navigating to next album:', navData.nextUrl);
+                window.location.href = navData.nextUrl;
+            }
+        });
+    }
+}
+</script>

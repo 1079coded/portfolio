@@ -1,0 +1,8 @@
+name: danAdmin
+super: true
+id: a383b994-5c5f-418f-8091-42d8b7d5a275
+password_hash: $2y$12$sgCF94UG10imblCIiUVHQehmgTxIo1/2uqOC2SW4wWXfEQsV8Wk7W
+preferences:
+  assets:
+    assets:
+      mode: grid

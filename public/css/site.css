@@ -1,0 +1,367 @@
+/* General Reset */
+@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@100;400;600;800&family=Tenor+Sans&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #000;
+  font-family: 'Work Sans', sans-serif;
+  color: #fff;
+}
+
+/* Header */
+.header {
+  position: fixed;
+  top: 10px;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  width: 100%;
+  background: none;
+  font-size: 1rem; /* Restored original header size */
+  z-index: 1000; /* Ensure header stays above other content */
+  text-transform: uppercase;
+  letter-spacing: normal; /* Restored original letter spacing */
+}
+
+.header-left {
+  flex: 1;
+  text-align: left;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+/* Header home link styling */
+.header-home-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.header-home-link:hover {
+  opacity: 0.8;
+}
+
+.header-center {
+  flex: 2;
+  text-align: center;
+  color:#fff;
+}
+
+.header-right {
+  flex: 1;
+  text-align: right;
+}
+
+/* Scramble Effect Enhancements */
+.header-left,
+#social-link,
+#about-link {
+  font-variant-numeric: tabular-nums; /* Monospace-like spacing for numbers */
+  transition: opacity 0.2s ease;
+}
+
+/* Ensure consistent width during scramble for social link */
+#social-link {
+  display: inline-block;
+  min-width: 6ch; /* Enough width for "SOCIAL" */
+  text-align: left;
+  font-family: 'Work Sans', monospace; /* Fallback to monospace for consistent character width */
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+/* Ensure consistent width during scramble for about link */
+#about-link {
+  display: inline-block;
+  min-width: 5ch; /* Enough width for "ABOUT" */
+  text-align: right;
+  font-family: 'Work Sans', monospace; /* Fallback to monospace for consistent character width */
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+/* Main Content */
+main {
+  min-height: 100vh; /* Ensure content fills viewport */
+  overflow: visible; /* Ensure sticky context works */
+}
+
+/* Footer */
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  width: 100%;
+  background: none;
+  color: #fff;
+  z-index: 1000; /* Ensure footer stays above other content */
+  text-transform: uppercase;
+
+  font-size: 3.5em;
+  letter-spacing: 0.02em;
+}
+
+.footer-left {
+  flex: 1;
+  cursor: pointer;
+  text-align: left;
+  /* Removed hover opacity transition that was causing color changes */
+}
+
+.footer-center {
+  flex: 2;
+  text-align: center;
+  font-weight: 400;
+  font-size: 0.25em;
+}
+
+.footer-right {
+  flex: 1;
+  text-align: right;
+}
+
+/* Preloader Styles */
+#preloader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+}
+
+
+
+.scrambled-text {
+  font-family: 'Work Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 4rem;
+  letter-spacing: 0.12em;
+  color: #fff;
+  font-weight: 400;
+  text-align: center;
+  min-width: 12ch;
+}
+
+.final-text {
+  font-family: 'Tenor Sans', sans-serif;
+  font-size: 6rem;
+  font-weight: 400;
+  color: #fff;
+  text-align: center;
+  min-width: 12ch;
+}
+
+@media (max-width: 600px) {
+  .scrambled-text {
+    font-size: 2rem;
+    min-width: 8ch;
+  }
+  .final-text {
+    font-size: 3.5rem;
+    min-width: 8ch;
+  }
+}
+
+/* Album Covers */
+
+.stack-container {
+  position: relative;
+  width: 100%;
+  min-height: 100vh; /* ensure scroll space */
+  overflow: visible; /* Ensure sticky context works */
+  opacity: 0;
+  transform: translateY(100px);
+}
+
+.album-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  position: sticky;
+  top: 10vh;
+  z-index: 1;
+}
+
+.cover_image {
+  display: flex;
+  justify-content: center;
+  height: 600px;
+  margin: 100px auto; /* Made symmetrical to fix jerky behavior */
+  padding-bottom: 50px;
+}
+
+.cover_image img {
+  height: 100%;
+  width: auto;
+  display: block;
+}
+
+
+/* Scroll Indicator */
+.scroll-indicator {
+  position: fixed;
+  right: 3.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 70vh;
+  background:#fff;
+  z-index: 100;
+}
+
+.scroll-scrubber {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 50px;
+  background: #0800FF;
+  z-index: 101;
+}
+
+/* Album Page Styles */
+.album-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.album-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.album-title {
+  font-family: "Tenor Sans", sans-serif;
+  font-size: 3rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+
+.album-description {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  opacity: 0.8;
+}
+
+.album-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+  margin-bottom: 4rem;
+}
+
+.gallery-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.gallery-image img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.gallery-image:hover img {
+  transform: scale(1.02);
+}
+
+.album-navigation {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.back-link {
+  display: inline-block;
+  text-decoration: none;
+  color: #fff;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  padding: 0.8rem 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.back-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Video Background */
+.bg-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  pointer-events: none;
+  background: #000;
+  transition: opacity 1.2s;
+}
+
+header, footer, .progress-bar {
+  position: relative;
+  z-index: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .header, .footer {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    text-align: center;
+  }
+
+  .header-left,
+  .header-center,
+  .header-right,
+  .footer-left,
+  .footer-center,
+  .footer-right {
+    flex: none;
+    text-align: center;
+  }
+
+  #main-content {
+    padding-top: 6rem; /* Adjust for stacked header on mobile */
+  }
+
+  .album-title {
+    font-size: 2rem;
+  }
+  
+  .album-gallery {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .album-page {
+    padding: 0 1rem;
+  }
+}
